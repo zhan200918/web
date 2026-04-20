@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DESTROYER — Bot Token Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#040810; --bg2:#060d1a; --bg3:#0a1628;
+    --card:#0d1e35; --card2:#112240;
+    --border:#1a3a5c; --border2:#0f2a45;
+    --accent:#00d4ff; --accent2:#0099cc; --accent3:#005f7f;
+    --gold:#ffd700; --gold2:#ffaa00;
+    --green:#00ff88; --green2:#00cc66;
+    --red:#ff3355; --orange:#ff8800; --purple:#a855f7;
+    --tg:#2CA5E0;
+    --text:#e0f4ff; --text2:#7ab5d4; --text3:#3a6a8a;
+    --glow:0 0 20px rgba(0,212,255,0.3);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+  .bg-grid{position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(0,212,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.03) 1px,transparent 1px);background-size:40px 40px;animation:gridMove 20s linear infinite;}
+  @keyframes gridMove{from{background-position:0 0}to{background-position:40px 40px}}
+  .bg-orb{position:fixed;border-radius:50%;filter:blur(120px);z-index:0;pointer-events:none;}
+  .bg-orb1{width:600px;height:600px;background:rgba(0,100,180,.12);top:-200px;right:-200px;}
+  .bg-orb2{width:400px;height:400px;background:rgba(44,165,224,.06);bottom:-100px;left:-100px;}
+  .scanline{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.05) 2px,rgba(0,0,0,.05) 4px);}
+
+  #loginPage{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;align-items:center;justify-content:center;z-index:100;background:radial-gradient(circle at 30% 20%,#0a0f2a,#020408);}
+  .gojo-login-bg{position:absolute;top:0;left:0;width:100%;height:100%;z-index:-1;overflow:hidden;}
+  .gojo-login-bg img{width:100%;height:100%;object-fit:cover;filter:blur(8px) brightness(0.4);}
+  .login-container{width:100%;max-width:460px;background:linear-gradient(145deg,rgba(13,30,53,.97),rgba(6,13,26,.97));border:1px solid var(--border);border-radius:20px;padding:48px 40px;position:relative;z-index:10;margin:20px;box-shadow:0 0 80px rgba(44,165,224,.15),inset 0 1px 0 rgba(255,255,255,.05);animation:fadeInUp .6s ease;}
+  @keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}
+  .login-corner{position:absolute;width:22px;height:22px;border-color:var(--tg);border-style:solid;}
+  .login-corner.tl{top:12px;left:12px;border-width:2px 0 0 2px;}
+  .login-corner.tr{top:12px;right:12px;border-width:2px 2px 0 0;}
+  .login-corner.bl{bottom:12px;left:12px;border-width:0 0 2px 2px;}
+  .login-corner.br{bottom:12px;right:12px;border-width:0 2px 2px 0;}
+  .login-logo{text-align:center;margin-bottom:36px;}
+  .login-logo .logo-img{width:80px;height:80px;border-radius:50%;border:2px solid var(--tg);object-fit:cover;box-shadow:0 0 24px rgba(44,165,224,.5);margin:0 auto 14px;display:block;}
+  .login-logo h1{font-family:'Orbitron',monospace;font-size:19px;font-weight:900;color:var(--tg);letter-spacing:3px;text-shadow:0 0 20px rgba(44,165,224,.4);}
+  .login-logo .status{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--green);letter-spacing:2px;}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 1.5s ease infinite;box-shadow:0 0 8px var(--green);}
+  @keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+  .login-title{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);letter-spacing:3px;text-transform:uppercase;margin-bottom:24px;text-align:center;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:11px;letter-spacing:2px;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-bottom:8px;}
+  .field input,.field select,.field textarea{width:100%;background:rgba(44,165,224,.07);border:1px solid var(--border);border-radius:8px;padding:12px 16px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;transition:all .3s;resize:none;}
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--tg);background:rgba(44,165,224,.12);box-shadow:0 0 0 3px rgba(44,165,224,.1);}
+  .field input::placeholder,.field textarea::placeholder{color:var(--text3);opacity:.6;}
+  .field select option{background:var(--card);color:var(--text);}
+  .btn-primary{width:100%;padding:14px;background:linear-gradient(135deg,#1a8ab5,var(--tg));border:none;border-radius:8px;color:#fff;font-family:'Orbitron',monospace;font-size:13px;font-weight:700;letter-spacing:2px;cursor:pointer;margin-top:8px;transition:all .3s;}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(44,165,224,.4);}
+  .login-links{margin-top:24px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+  .login-links a{font-size:12px;font-family:'JetBrains Mono',monospace;color:var(--text3);text-decoration:none;padding:6px 14px;border:1px solid var(--border2);border-radius:6px;transition:all .3s;}
+  .login-links a:hover{color:var(--tg);border-color:var(--tg);}
+  .error-msg{background:rgba(255,51,85,.15);border:1px solid rgba(255,51,85,.4);border-radius:8px;padding:10px 14px;margin-bottom:16px;font-size:13px;color:var(--red);font-family:'JetBrains Mono',monospace;display:none;}
+  .error-msg.show{display:block;}
+
+  #dashPage{display:none;position:relative;z-index:10;min-height:100vh;flex-direction:column;}
+  #dashPage.active{display:flex;}
+  .topbar{position:sticky;top:0;z-index:100;background:rgba(4,8,16,.97);backdrop-filter:blur(20px);border-bottom:1px solid var(--border2);padding:0 16px;height:60px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+  .topbar-left{display:flex;align-items:center;gap:12px;}
+  .topbar-logo{font-family:'Orbitron',monospace;font-size:15px;font-weight:900;color:var(--tg);letter-spacing:2px;text-shadow:0 0 15px rgba(44,165,224,.4);}
+  .topbar-sep{color:var(--border);}
+  .topbar-section{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);letter-spacing:2px;}
+  .topbar-right{display:flex;align-items:center;gap:8px;position:relative;}
+  .profile-dropdown{position:relative;}
+  .user-badge{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border2);border-radius:8px;padding:5px 12px;cursor:pointer;transition:all .3s;}
+  .user-badge:hover{border-color:var(--tg);}
+  .user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#1a8ab5,var(--tg));display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;}
+  .user-info{line-height:1.2;}
+  .user-name{font-size:13px;font-weight:600;color:var(--text);}
+  .user-role{font-size:9px;font-family:'JetBrains Mono',monospace;}
+  .dropdown-menu{position:absolute;top:calc(100% + 8px);right:0;background:var(--card);border:1px solid var(--border);border-radius:10px;min-width:200px;padding:8px;display:none;box-shadow:0 10px 30px rgba(0,0,0,.5);z-index:1000;}
+  .dropdown-menu.show{display:block;}
+  .dropdown-item{display:flex;align-items:center;gap:10px;padding:10px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;border-radius:6px;cursor:pointer;transition:all .2s;border:none;background:transparent;width:100%;text-align:left;}
+  .dropdown-item:hover{background:rgba(44,165,224,.08);color:var(--tg);}
+  .dropdown-item.logout:hover{background:rgba(255,51,85,.15);color:var(--red);}
+  .dropdown-divider{height:1px;background:var(--border2);margin:6px 0;}
+  .dropdown-header{padding:8px 12px 4px;font-size:9px;color:var(--text3);font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+
+  .sync-badge{display:inline-flex;align-items:center;gap:5px;font-size:9px;padding:2px 8px;border-radius:10px;font-family:'JetBrains Mono',monospace;letter-spacing:1px;margin-left:auto;}
+  .sync-badge.ok{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.25);}
+  .sync-badge.warn{background:rgba(255,215,0,.1);color:var(--gold);border:1px solid rgba(255,215,0,.25);}
+  .sync-badge.err{background:rgba(255,51,85,.1);color:var(--red);border:1px solid rgba(255,51,85,.25);}
+
+  .tabbar{background:var(--bg2);border-bottom:1px solid var(--border2);padding:0 12px;display:flex;gap:2px;overflow-x:auto;flex-shrink:0;}
+  .tabbar::-webkit-scrollbar{height:2px;}
+  .tab-item{display:flex;align-items:center;gap:6px;padding:12px 12px;cursor:pointer;transition:all .2s;font-size:11px;font-weight:500;color:var(--text2);border-bottom:2px solid transparent;white-space:nowrap;font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+  .tab-item:hover{color:var(--text);background:rgba(44,165,224,.03);}
+  .tab-item.active{color:var(--tg);border-bottom-color:var(--tg);background:rgba(44,165,224,.05);}
+
+  .main{flex:1;padding:16px;overflow-x:hidden;overflow-y:auto;}
+  .panel{display:none;animation:panelIn .3s ease;}
+  .panel.active{display:block;}
+  @keyframes panelIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  .panel-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+  .panel-title{font-family:'Orbitron',monospace;font-size:16px;font-weight:700;color:var(--text);letter-spacing:1px;}
+  .panel-title span{color:var(--tg);}
+
+  .announcement-wrapper{position:relative;width:100%;margin-bottom:20px;border-radius:14px;overflow:hidden;border:1px solid var(--border);box-shadow:0 0 40px rgba(44,165,224,.1);}
+  .announcement-ratio{position:relative;width:100%;padding-top:56.25%;}
+  .slide-container{position:absolute;inset:0;overflow:hidden;}
+  .slide{position:absolute;inset:0;opacity:0;transition:opacity .8s ease,transform .8s ease;transform:scale(1.03);}
+  .slide.active{opacity:1;transform:scale(1);z-index:2;}
+  .slide.prev{opacity:0;transform:scale(.98);z-index:1;}
+  .slide-media{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+  .slide-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(4,8,16,.92) 0%,rgba(4,8,16,.3) 50%,transparent 100%);z-index:3;}
+  .slide-content{position:absolute;bottom:0;left:0;right:0;padding:20px 24px;z-index:4;}
+  .slide-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(44,165,224,.15);border:1px solid rgba(44,165,224,.4);border-radius:20px;padding:3px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--tg);letter-spacing:2px;margin-bottom:8px;}
+  .slide-badge.gold{background:rgba(255,215,0,.15);border-color:rgba(255,215,0,.4);color:var(--gold);}
+  .slide-badge.green{background:rgba(0,255,136,.12);border-color:rgba(0,255,136,.3);color:var(--green);}
+  .slide-badge.red{background:rgba(255,51,85,.15);border-color:rgba(255,51,85,.4);color:var(--red);}
+  .slide-title{font-family:'Orbitron',monospace;font-size:clamp(14px,3vw,22px);font-weight:700;color:#fff;line-height:1.3;margin-bottom:6px;text-shadow:0 2px 10px rgba(0,0,0,.8);}
+  .slide-desc{font-size:clamp(11px,2vw,14px);color:rgba(255,255,255,.75);font-family:'JetBrains Mono',monospace;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .slide-dots{position:absolute;bottom:10px;right:14px;z-index:5;display:flex;gap:6px;align-items:center;}
+  .slide-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.3);cursor:pointer;transition:all .3s;border:none;}
+  .slide-dot.active{width:18px;border-radius:3px;background:var(--tg);}
+  .slide-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:5;width:32px;height:32px;border-radius:50%;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:white;font-size:13px;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;}
+  .slide-arrow:hover{background:rgba(44,165,224,.3);border-color:var(--tg);}
+  .slide-arrow.left{left:10px;}
+  .slide-arrow.right{right:10px;}
+  .slide-manage-btn{position:absolute;top:10px;right:10px;z-index:10;background:rgba(0,0,0,.6);border:1px solid var(--border);border-radius:6px;color:var(--text2);font-family:'JetBrains Mono',monospace;font-size:10px;padding:4px 10px;cursor:pointer;transition:all .2s;letter-spacing:1px;}
+  .slide-manage-btn:hover{border-color:var(--tg);color:var(--tg);}
+
+  .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:20px;}
+  .stat-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:16px;position:relative;overflow:hidden;transition:all .3s;}
+  .stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+  .stat-card.blue::before{background:linear-gradient(90deg,transparent,var(--tg),transparent);}
+  .stat-card.gold::before{background:linear-gradient(90deg,transparent,var(--gold),transparent);}
+  .stat-card.green::before{background:linear-gradient(90deg,transparent,var(--green),transparent);}
+  .stat-card.purple::before{background:linear-gradient(90deg,transparent,var(--purple),transparent);}
+  .stat-card:hover{border-color:var(--border);transform:translateY(-2px);}
+  .stat-label{font-size:10px;color:var(--text3);letter-spacing:1px;font-family:'JetBrains Mono',monospace;margin-bottom:6px;}
+  .stat-val{font-family:'Orbitron',monospace;font-size:24px;font-weight:700;}
+  .stat-card.blue .stat-val{color:var(--tg);}
+  .stat-card.gold .stat-val{color:var(--gold);}
+  .stat-card.green .stat-val{color:var(--green);}
+  .stat-card.purple .stat-val{color:var(--purple);}
+
+  .table-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;overflow:hidden;}
+  .table-toolbar{padding:12px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border2);gap:10px;flex-wrap:wrap;}
+  .table-title{font-size:12px;font-weight:600;color:var(--text2);font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+  .search-input{background:rgba(44,165,224,.04);border:1px solid var(--border2);border-radius:8px;padding:8px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:12px;outline:none;width:100%;max-width:220px;transition:all .3s;}
+  .search-input:focus{border-color:var(--tg);}
+  .table-responsive{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  table{width:100%;border-collapse:collapse;min-width:600px;}
+  thead th{padding:10px 12px;font-size:9px;letter-spacing:1px;color:var(--text3);font-family:'JetBrains Mono',monospace;background:rgba(0,0,0,.2);text-align:left;border-bottom:1px solid var(--border2);}
+  tbody tr{border-bottom:1px solid rgba(26,58,92,.3);transition:background .2s;}
+  tbody tr:hover{background:rgba(44,165,224,.03);}
+  tbody td{padding:12px;font-size:12px;color:var(--text);font-family:'JetBrains Mono',monospace;}
+  .td-date{color:var(--text2);font-size:11px;}
+  .td-by{color:var(--green);font-size:11px;}
+  .td-tg a{color:var(--tg);text-decoration:none;}
+  .td-tg a:hover{text-decoration:underline;}
+
+  .token-cell{display:flex;align-items:center;gap:6px;}
+  .token-mask{font-size:11px;color:var(--tg);font-family:'JetBrains Mono',monospace;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .copy-btn{padding:3px 8px;border-radius:4px;border:1px solid rgba(44,165,224,.3);background:rgba(44,165,224,.07);color:var(--tg);font-family:'JetBrains Mono',monospace;font-size:9px;cursor:pointer;transition:all .2s;white-space:nowrap;flex-shrink:0;}
+  .copy-btn:hover{background:rgba(44,165,224,.18);}
+
+  .role-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:.5px;white-space:nowrap;}
+  .role-developer{background:rgba(168,85,247,.2);color:#c084fc;border:1px solid rgba(168,85,247,.4);}
+  .role-owner{background:rgba(255,215,0,.15);color:var(--gold);border:1px solid rgba(255,215,0,.3);}
+  .role-mods{background:rgba(0,255,136,.12);color:var(--green);border:1px solid rgba(0,255,136,.25);}
+  .role-partner{background:rgba(44,165,224,.12);color:var(--tg);border:1px solid rgba(44,165,224,.25);}
+  .role-reseller{background:rgba(255,136,0,.12);color:var(--orange);border:1px solid rgba(255,136,0,.25);}
+
+  .btn-action{padding:6px 14px;border-radius:6px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;border:1px solid transparent;transition:all .2s;letter-spacing:.5px;white-space:nowrap;}
+  .btn-add{background:rgba(44,165,224,.1);border-color:rgba(44,165,224,.3);color:var(--tg);}
+  .btn-add:hover{background:rgba(44,165,224,.2);transform:translateY(-1px);}
+  .btn-del{background:rgba(255,51,85,.1);border-color:rgba(255,51,85,.3);color:var(--red);}
+  .btn-del:hover{background:rgba(255,51,85,.2);}
+  .btn-edit{background:rgba(0,212,255,.1);border-color:rgba(0,212,255,.3);color:var(--accent);}
+  .btn-edit:hover{background:rgba(0,212,255,.2);}
+  .btn-gold{background:rgba(255,215,0,.1);border-color:rgba(255,215,0,.3);color:var(--gold);}
+  .btn-gold:hover{background:rgba(255,215,0,.2);}
+  .btn-green{background:rgba(0,255,136,.1);border-color:rgba(0,255,136,.3);color:var(--green);}
+  .btn-green:hover{background:rgba(0,255,136,.2);}
+
+  .modal-overlay{display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.85);backdrop-filter:blur(10px);align-items:center;justify-content:center;padding:16px;}
+  .modal-overlay.show{display:flex;}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;width:100%;max-width:440px;position:relative;animation:fadeInUp .3s ease;max-height:90vh;overflow-y:auto;}
+  .modal-title{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;color:var(--text);margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+  .modal-title span{color:var(--tg);}
+  .modal-close{position:absolute;top:14px;right:14px;width:28px;height:28px;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:6px;cursor:pointer;color:var(--text2);font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+  .modal-close:hover{background:rgba(255,51,85,.2);color:var(--red);}
+  .modal-actions{display:flex;gap:10px;margin-top:16px;}
+  .modal-actions .btn-action{flex:1;padding:12px;text-align:center;}
+
+  .token-preview{font-size:11px;font-family:'JetBrains Mono',monospace;margin-top:8px;background:rgba(44,165,224,.05);border:1px solid rgba(44,165,224,.2);border-radius:6px;padding:8px 12px;display:none;word-break:break-all;color:var(--tg);}
+  .token-preview.show{display:block;}
+  .input-hint{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;margin-top:6px;letter-spacing:.5px;}
+
+  .slide-list{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;max-height:260px;overflow-y:auto;}
+  .slide-item{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:12px;display:flex;align-items:center;gap:12px;}
+  .slide-item-thumb{width:60px;height:34px;border-radius:6px;overflow:hidden;background:var(--bg2);flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:18px;}
+  .slide-item-thumb img,.slide-item-thumb video{width:100%;height:100%;object-fit:cover;}
+  .slide-item-info{flex:1;min-width:0;}
+  .slide-item-title{font-size:12px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .slide-item-type{font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+  .slide-item-del{width:28px;height:28px;border-radius:6px;background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);color:var(--red);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+  .slide-item-del:hover{background:rgba(255,51,85,.25);}
+  .add-slide-form{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:16px;}
+  .add-slide-form .form-title{font-size:11px;letter-spacing:2px;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-bottom:14px;}
+  .type-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .type-tab{flex:1;min-width:60px;padding:7px;border-radius:6px;border:1px solid var(--border2);background:transparent;color:var(--text2);font-family:'JetBrains Mono',monospace;font-size:10px;cursor:pointer;transition:all .2s;text-align:center;}
+  .type-tab.active{border-color:var(--tg);background:rgba(44,165,224,.12);color:var(--tg);}
+
+  .toast-container{position:fixed;bottom:16px;right:16px;left:16px;z-index:999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+  .toast{background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;font-family:'JetBrains Mono',monospace;font-size:12px;display:flex;align-items:center;gap:10px;animation:toastIn .3s ease;pointer-events:auto;max-width:420px;margin-left:auto;}
+  @keyframes toastIn{from{opacity:0;transform:translateX(50px)}to{opacity:1;transform:translateX(0)}}
+  .toast.success{border-color:rgba(0,255,136,.4);color:var(--green);}
+  .toast.error{border-color:rgba(255,51,85,.4);color:var(--red);}
+  .toast.info{border-color:rgba(44,165,224,.4);color:var(--tg);}
+  .toast.warn{border-color:rgba(255,215,0,.4);color:var(--gold);}
+
+  .empty-state{text-align:center;padding:40px 16px;color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.8;}
+  .access-denied{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 16px;text-align:center;gap:12px;}
+  .access-denied .icon{font-size:40px;}
+  .access-denied h2{font-family:'Orbitron',monospace;color:var(--red);letter-spacing:2px;}
+  .access-denied p{color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:12px;}
+
+  .hierarchy{display:flex;flex-direction:column;gap:8px;margin-bottom:20px;}
+  .hierarchy-item{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;}
+  .hierarchy-item.is-me{border-color:rgba(44,165,224,.4);background:rgba(44,165,224,.05);}
+  .hierarchy-rank{font-family:'Orbitron',monospace;font-size:18px;font-weight:900;width:25px;text-align:center;color:var(--text3);}
+  .hierarchy-info{flex:1;}
+  .hierarchy-name{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .hierarchy-perms{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+  .hierarchy-count{font-family:'Orbitron',monospace;font-size:20px;font-weight:700;}
+
+  .config-card{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:20px;margin-bottom:16px;}
+  .config-title{font-size:12px;letter-spacing:1px;color:var(--text2);font-family:'JetBrains Mono',monospace;margin-bottom:16px;}
+  .config-note{background:rgba(44,165,224,.05);border-left:3px solid var(--tg);padding:10px 14px;margin-top:14px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text2);}
+  .raw-data{background:#050b14;border-radius:8px;padding:10px;font-family:'JetBrains Mono',monospace;font-size:10px;overflow-x:auto;max-height:200px;overflow-y:auto;color:var(--tg);}
+  .tag{display:inline-block;font-size:9px;font-family:'JetBrains Mono',monospace;padding:2px 6px;border-radius:4px;background:rgba(44,165,224,.08);color:var(--tg);border:1px solid rgba(44,165,224,.2);margin-left:4px;}
+
+  .sync-bar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:rgba(44,165,224,.05);border:1px solid rgba(44,165,224,.15);border-radius:8px;margin-bottom:16px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text2);}
+  .sync-bar.warn{background:rgba(255,215,0,.05);border-color:rgba(255,215,0,.2);color:var(--gold);}
+  .sync-bar.err{background:rgba(255,51,85,.05);border-color:rgba(255,51,85,.2);color:var(--red);}
+
+  @media(min-width:640px){
+    .topbar{padding:0 24px;}
+    .topbar-section{font-size:12px;}
+    .tabbar{padding:0 24px;}
+    .tab-item{padding:14px 18px;font-size:13px;}
+    .main{padding:28px;}
+    .stat-grid{grid-template-columns:repeat(auto-fit,minmax(180px,1fr));}
+    .stat-card{padding:20px;}
+    .stat-label{font-size:11px;}
+    .stat-val{font-size:28px;}
+    .panel-title{font-size:18px;}
+    table{min-width:auto;}
+    thead th{padding:12px 20px;font-size:10px;}
+    tbody td{padding:14px 20px;font-size:13px;}
+    .modal{padding:32px;}
+    .toast-container{left:auto;}
+  }
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb1"></div>
+<div class="bg-orb bg-orb2"></div>
+<div class="scanline"></div>
+
+<div id="loginPage">
+  <div class="gojo-login-bg">
+    <img src="https://d.uguu.se/yxBQWfxM.mp4" alt="" onerror="this.style.display='none'">
+  </div>
+  <div class="login-container">
+    <div class="login-corner tl"></div><div class="login-corner tr"></div>
+    <div class="login-corner bl"></div><div class="login-corner br"></div>
+    <div class="login-logo">
+      <img class="logo-img" src="https://img2.pixhost.to/images/7213/715461674_papaqueen.jpg" onerror="this.style.display='none'" alt="VEZ">
+      <h1>DESTROYER BOT DB</h1>
+      <div class="status"><span class="status-dot"></span>SYSTEM ONLINE</div>
+    </div>
+    <div class="login-title">// TELEGRAM BOT TOKEN MANAGER //</div>
+    <div class="error-msg" id="loginError"></div>
+    <div class="field"><label>USERNAME</label><input type="text" id="loginUser" placeholder="masukkan username..." autocomplete="off"></div>
+    <div class="field"><label>PASSWORD</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+    <button class="btn-primary" onclick="doLogin()">⚡ MASUK SISTEM</button>
+    <div class="login-links">
+      <a href="https://wa.me/6285891327504" target="_blank">💰 Beli Akses</a>
+    </div>
+  </div>
+</div>
+
+<div id="dashPage">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">San</div>
+      <div class="topbar-sep">|</div>
+      <div class="topbar-section" id="topbarSection">OVERVIEW</div>
+    </div>
+    <div class="topbar-right">
+      <div class="profile-dropdown">
+        <div class="user-badge" onclick="toggleDropdown()">
+          <div class="user-avatar" id="topAvatar">?</div>
+          <div class="user-info">
+            <div class="user-name" id="topName">-</div>
+            <div class="user-role" id="topRole">-</div>
+          </div>
+        </div>
+        <div class="dropdown-menu" id="profileDropdown">
+          <div class="dropdown-header">PROFIL AKUN</div>
+          <div class="dropdown-item" onclick="showProfileInfo()"><span>👤</span> Info Akun</div>
+          <div class="dropdown-item" onclick="manualPullAccounts()"><span>🔄</span> Sync Akun <span class="sync-badge warn" id="syncBadge">⚠ LOKAL</span></div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item logout" onclick="doLogout()"><span>🚪</span> Logout</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabbar">
+    <div class="tab-item active" onclick="showPanel('overview')" id="tab-overview"><span>⬡</span> OVERVIEW</div>
+    <div class="tab-item" onclick="showPanel('tokens')" id="tab-tokens"><span>🤖</span> TOKEN BOT</div>
+    <div class="tab-item" onclick="showPanel('accounts')" id="tab-accounts" style="display:none"><span>👥</span> AKUN</div>
+    <div class="tab-item" onclick="showPanel('github')" id="tab-github" style="display:none"><span>⚙</span> CONFIG</div>
+  </div>
+
+  <div class="main">
+    <div class="panel active" id="panel-overview">
+      <div class="panel-header">
+        <div class="panel-title">OVERVIEW <span>SISTEM</span></div>
+      </div>
+      <div class="announcement-wrapper">
+        <div class="announcement-ratio">
+          <div class="slide-container" id="slideContainer"></div>
+          <button class="slide-arrow left" onclick="prevSlide()">‹</button>
+          <button class="slide-arrow right" onclick="nextSlide()">›</button>
+          <div class="slide-dots" id="slideDots"></div>
+          <button class="slide-manage-btn" id="slideManageBtn" onclick="openManageSlides()" style="display:none">⊞ KELOLA SLIDE</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card blue"><div class="stat-label">TOTAL TOKEN</div><div class="stat-val" id="statToken">0</div></div>
+        <div class="stat-card gold"><div class="stat-label">TOTAL AKUN</div><div class="stat-val" id="statAkun">0</div></div>
+        <div class="stat-card green"><div class="stat-label">TOKEN HARI INI</div><div class="stat-val" id="statToday">0</div></div>
+        <div class="stat-card purple"><div class="stat-label">ROLE SAYA</div><div class="stat-val" style="font-size:14px;margin-top:4px" id="statMyRole">-</div></div>
+      </div>
+      <div class="hierarchy" id="hierarchyList"></div>
+    </div>
+
+    <div class="panel" id="panel-tokens">
+      <div class="panel-header">
+        <div class="panel-title">DATABASE <span>TOKEN BOT</span></div>
+        <button class="btn-action btn-add" onclick="openAddToken()">+ TAMBAH TOKEN</button>
+      </div>
+      <div class="table-card">
+        <div class="table-toolbar">
+          <div class="table-title">// DAFTAR TOKEN (<span id="tokenCount">0</span>)</div>
+          <input class="search-input" placeholder="🔍 cari token/nama..." id="searchToken" oninput="renderTokens()">
+        </div>
+        <div class="table-responsive">
+          <table>
+            <thead><tr><th>#</th><th>NAMA BOT</th><th>TOKEN</th><th>TG ID</th><th>OLEH</th><th>TANGGAL</th><th>AKSI</th></tr></thead>
+            <tbody id="tokenTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" id="panel-accounts">
+      <div class="panel-header">
+        <div class="panel-title">MANAJEMEN <span>AKUN</span></div>
+        <button class="btn-action btn-add" onclick="openAddAccount()">+ TAMBAH AKUN</button>
+      </div>
+      <div id="accountContent"></div>
+    </div>
+
+    <div class="panel" id="panel-github">
+      <div class="panel-header"><div class="panel-title">KONFIGURASI <span>GITHUB</span></div></div>
+      <div id="githubContent"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalAddToken">
+  <div class="modal">
+    <div class="modal-title">🤖 <span>TAMBAH</span> TOKEN BOT TELEGRAM</div>
+    <button class="modal-close" onclick="closeModal('modalAddToken')">✕</button>
+    <div class="field">
+      <label>NAMA BOT (OPSIONAL)</label>
+      <input type="text" id="inputBotName" placeholder="contoh: MyShopBot" autocomplete="off">
+    </div>
+    <div class="field">
+      <label>TOKEN BOT TELEGRAM</label>
+      <input type="text" id="inputToken" placeholder="contoh: 123456789:AABBcc..." oninput="previewToken(this)" autocomplete="off">
+      <div class="input-hint">Dapatkan token dari @BotFather di Telegram.</div>
+      <div class="token-preview" id="tokenPreview"></div>
+    </div>
+    <div class="field">
+      <label>TELEGRAM ID PEMILIK (OPSIONAL)</label>
+      <input type="text" id="inputTgId" placeholder="contoh: 123456789" oninput="this.value=this.value.replace(/[^\d-]/g,'')">
+      <div class="input-hint">Cek ID Anda di @userinfobot</div>
+    </div>
+    <div class="field">
+      <label>KETERANGAN (OPSIONAL)</label>
+      <input type="text" id="inputTokenNote" placeholder="contoh: Bot toko, aktif...">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-action btn-add" onclick="saveToken()">✓ SIMPAN TOKEN</button>
+      <button class="btn-action btn-del" onclick="closeModal('modalAddToken')">✕ BATAL</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalAddAccount">
+  <div class="modal">
+    <div class="modal-title">👤 <span>TAMBAH</span> AKUN BARU</div>
+    <button class="modal-close" onclick="closeModal('modalAddAccount')">✕</button>
+    <div class="field"><label>USERNAME</label><input type="text" id="newAccUser" placeholder="username..." autocomplete="off"></div>
+    <div class="field"><label>PASSWORD</label><input type="password" id="newAccPass" placeholder="password..."></div>
+    <div class="field">
+      <label>TELEGRAM ID (OPSIONAL)</label>
+      <input type="text" id="newAccTgId" placeholder="contoh: 123456789" oninput="this.value=this.value.replace(/[^\d-]/g,'')">
+      <div class="input-hint">Cek ID via @userinfobot di Telegram</div>
+    </div>
+    <div class="field"><label>ROLE</label><select id="newAccRole"></select></div>
+    <div class="modal-actions">
+      <button class="btn-action btn-add" onclick="saveAccount()">✓ BUAT AKUN</button>
+      <button class="btn-action btn-del" onclick="closeModal('modalAddAccount')">✕ BATAL</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modalManageSlides">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-title">⊞ <span>KELOLA</span> SLIDE PENGUMUMAN</div>
+    <button class="modal-close" onclick="closeModal('modalManageSlides')">✕</button>
+    <div class="slide-list" id="slideListUI"></div>
+    <div class="add-slide-form">
+      <div class="form-title">// TAMBAH SLIDE BARU</div>
+      <div class="type-tabs">
+        <button class="type-tab active" onclick="setSlideType('image',this)">🖼 GAMBAR</button>
+        <button class="type-tab" onclick="setSlideType('gif',this)">🎞 GIF</button>
+        <button class="type-tab" onclick="setSlideType('video',this)">🎬 VIDEO</button>
+        <button class="type-tab" onclick="setSlideType('color',this)">🎨 WARNA</button>
+      </div>
+      <div class="field" id="urlFieldWrap">
+        <label id="urlFieldLabel">URL GAMBAR</label>
+        <input type="url" id="newSlideUrl" placeholder="https://..." autocomplete="off">
+      </div>
+      <div class="field" id="colorFieldWrap" style="display:none">
+        <label>WARNA / GRADIENT CSS</label>
+        <input type="text" id="newSlideColor" placeholder="contoh: #0a1628 atau linear-gradient(...)">
+      </div>
+      <div class="field"><label>BADGE TEXT</label><input type="text" id="newSlideBadge" placeholder="PROMO / UPDATE / PENTING"></div>
+      <div class="field"><label>JUDUL PENGUMUMAN</label><input type="text" id="newSlideTitle" placeholder="Judul pengumuman..."></div>
+      <div class="field"><label>DESKRIPSI</label><input type="text" id="newSlideDesc" placeholder="Detail pengumuman..."></div>
+      <div class="field"><label>WARNA BADGE</label>
+        <select id="newSlideBadgeColor">
+          <option value="">Biru Telegram (default)</option>
+          <option value="gold">Emas</option>
+          <option value="green">Hijau</option>
+          <option value="red">Merah</option>
+        </select>
+      </div>
+      <button class="btn-action btn-add" style="width:100%;padding:12px;margin-top:4px" onclick="addSlide()">+ TAMBAH SLIDE</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ════════════════════════════════════════
+//  🔧 KONFIGURASI GITHUB ANDA
+// ════════════════════════════════════════
+const GITHUB_CONFIG = {
+  token: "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",
+  repo: "zhan200918/Flx_data",
+  fileTokens: "tokens.json",
+  fileAccounts: "accounts.json"
+};
+
+// ════════════════════════════════════════
+//  ROLES
+// ════════════════════════════════════════
+const ROLES = {
+  reseller:  { label:'Reseller',  level:1, color:'role-reseller',  icon:'⬡', perms:['add_token'] },
+  partner:   { label:'Partner',   level:2, color:'role-partner',   icon:'⬡', perms:['add_token','del_token','add_account'] },
+  owner:     { label:'Owner',     level:3, color:'role-owner',     icon:'⬡', perms:['add_token','del_token','add_account','del_account'] },
+  mods:      { label:'Mods',      level:4, color:'role-mods',      icon:'⬡', perms:['add_token','del_token','add_account','del_account'] },
+  developer: { label:'Developer', level:5, color:'role-developer', icon:'👑', perms:['add_token','del_token','add_account','del_account','config','manage_slides'] },
+};
+
+// ════════════════════════════════════════
+//  STATE
+// ════════════════════════════════════════
+let state = {
+  currentUser: null,
+  accounts: [],
+  tokens: [],
+  slides: [],
+  githubToken: GITHUB_CONFIG.token,
+  githubRepo: GITHUB_CONFIG.repo,
+  githubFile: GITHUB_CONFIG.fileTokens,
+  githubAccountsFile: GITHUB_CONFIG.fileAccounts,
+  lastSyncTime: null
+};
+
+const DEFAULT_SLIDES = [
+  { id:'def1', type:'color', bg:'linear-gradient(135deg,#030d1f,#061e3a,#030f1c)', badge:'SELAMAT DATANG', badgeColor:'', title:'DESTROYER BOT TOKEN DB', desc:'Sistem manajemen token bot Telegram. Tambahkan dan kelola token bot Anda dengan aman.' },
+  { id:'def2', type:'color', bg:'linear-gradient(135deg,#0f0a1e,#1a0535,#0a0518)', badge:'INFO', badgeColor:'gold', title:'CARA TAMBAH TOKEN', desc:'Buka tab TOKEN BOT → klik + TAMBAH TOKEN → isi token dari @BotFather → klik SIMPAN.' },
+  { id:'def3', type:'color', bg:'linear-gradient(135deg,#001a0f,#022d12,#001508)', badge:'PENTING', badgeColor:'green', title:'AKUN TERSINKRONISASI', desc:'Akun baru langsung tersimpan ke GitHub dan bisa diakses dari semua perangkat secara real-time.' },
+];
+
+let currentSlide = 0;
+let slideTimer = null;
+let activeSlideType2 = 'image';
+
+// ════════════════════════════════════════
+//  STORAGE
+// ════════════════════════════════════════
+function loadLocalState() {
+  try {
+    const s = localStorage.getItem('vez_botdb');
+    if (s) {
+      const p = JSON.parse(s);
+      state.accounts = p.accounts || [];
+      state.tokens   = p.tokens   || [];
+      state.slides   = p.slides   || DEFAULT_SLIDES;
+    } else {
+      state.slides = DEFAULT_SLIDES;
+    }
+  } catch(e){ state.slides = DEFAULT_SLIDES; }
+  ensureDefaultDev();
+}
+
+function ensureDefaultDev() {
+  if (!state.accounts || state.accounts.length === 0) {
+    state.accounts = [
+      { id:'dev_001', username:'zan', password:'1', role:'developer', tgId:'6285891327504', createdAt: new Date().toISOString(), createdBy:'system' },
+      { id:'dev_002', username:'san', password:'1', role:'developer', tgId:'6285743129430', createdAt: new Date().toISOString(), createdBy:'system' }
+    ];
+    saveLocalState();
+  }
+}
+
+function saveLocalState() {
+  localStorage.setItem('vez_botdb', JSON.stringify({
+    accounts: state.accounts,
+    tokens:   state.tokens,
+    slides:   state.slides,
+  }));
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+// ════════════════════════════════════════
+//  GITHUB HELPERS
+// ════════════════════════════════════════
+async function ghGet(filename) {
+  if (!state.githubToken || !state.githubRepo) return null;
+  const url = `https://api.github.com/repos/${state.githubRepo}/contents/${filename}`;
+  try {
+    const r = await fetch(url, { 
+      headers: { 
+        Authorization: `token ${state.githubToken}`, 
+        'Cache-Control': 'no-cache',
+        'Accept': 'application/vnd.github.v3+json'
+      } 
+    });
+    if (r.status === 404) return null;
+    if (!r.ok) {
+      console.error(`GitHub GET error ${r.status}:`, await r.text());
+      return null;
+    }
+    const d = await r.json();
+    const decoded = decodeURIComponent(escape(atob(d.content)));
+    return { sha: d.sha, data: JSON.parse(decoded) };
+  } catch(e) {
+    console.error('ghGet error:', e);
+    return null;
+  }
+}
+
+async function ghPut(filename, data, existingSha) {
+  if (!state.githubToken || !state.githubRepo) return false;
+  const url = `https://api.github.com/repos/${state.githubRepo}/contents/${filename}`;
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(data, null, 2))));
+  const body = { message: `Update ${filename} ${new Date().toISOString()}`, content };
+  if (existingSha) body.sha = existingSha;
+  try {
+    const r = await fetch(url, { 
+      method: 'PUT', 
+      headers: { 
+        Authorization: `token ${state.githubToken}`, 
+        'Content-Type': 'application/json',
+        'Accept': 'application/vnd.github.v3+json'
+      }, 
+      body: JSON.stringify(body) 
+    });
+    if (!r.ok) {
+      const errText = await r.text();
+      console.error(`GitHub PUT error ${r.status}:`, errText);
+      return false;
+    }
+    return true;
+  } catch(e) {
+    console.error('ghPut error:', e);
+    return false;
+  }
+}
+
+// ════════════════════════════════════════
+//  SYNC FUNCTIONS
+// ════════════════════════════════════════
+async function syncTokensToGithub(manual=false) {
+  if (!state.githubToken || !state.githubRepo) {
+    if (manual) toast('⚠ Konfigurasi GitHub belum diisi', 'error');
+    return false;
+  }
+  try {
+    const existing = await ghGet(state.githubFile);
+    const ok = await ghPut(state.githubFile, state.tokens, existing?.sha);
+    if (manual) toast(ok ? '✅ Push token berhasil' : '❌ Gagal push token', ok?'success':'error');
+    if (ok) state.lastSyncTime = new Date();
+    return ok;
+  } catch(e){ 
+    if(manual) toast('Error sync token: '+e.message,'error');
+    return false;
+  }
+}
+
+async function syncAccountsToGithub(manual=false) {
+  if (!state.githubToken || !state.githubRepo) {
+    if (manual) toast('⚠ Konfigurasi GitHub belum diisi', 'error');
+    return false;
+  }
+  try {
+    const existing = await ghGet(state.githubAccountsFile);
+    const ok = await ghPut(state.githubAccountsFile, state.accounts, existing?.sha);
+    if (manual) toast(ok ? '✅ Push akun berhasil' : '❌ Gagal push akun', ok?'success':'error');
+    if (ok) {
+      updateSyncBadge('ok');
+      state.lastSyncTime = new Date();
+    } else {
+      updateSyncBadge('err');
+    }
+    return ok;
+  } catch(e){ 
+    if(manual) toast('Error sync akun: '+e.message,'error'); 
+    updateSyncBadge('err');
+    return false;
+  }
+}
+
+async function pullAccountsFromGithub() {
+  if (!state.githubToken || !state.githubRepo) return false;
+  try {
+    const res = await ghGet(state.githubAccountsFile);
+    if (!res || !Array.isArray(res.data)) return false;
+    
+    // Gunakan data dari GitHub sebagai master
+    const githubAccounts = res.data;
+    
+    // Update state.accounts dengan data dari GitHub
+    state.accounts = githubAccounts;
+    
+    ensureDefaultDev();
+    saveLocalState();
+    updateSyncBadge('ok');
+    return true;
+  } catch(e){ 
+    console.error('pullAccounts error:', e);
+    return false;
+  }
+}
+
+async function pullTokensFromGithub() {
+  if (!state.githubToken || !state.githubRepo) return false;
+  try {
+    const res = await ghGet(state.githubFile);
+    if (res && Array.isArray(res.data)) {
+      state.tokens = res.data;
+      saveLocalState();
+      return true;
+    }
+    return false;
+  } catch(e){ return false; }
+}
+
+async function fullSyncFromGithub() {
+  toast('🔄 Menyinkronkan data dari GitHub...', 'info');
+  const accountsOk = await pullAccountsFromGithub();
+  const tokensOk = await pullTokensFromGithub();
+  if (accountsOk || tokensOk) {
+    updateStats();
+    renderAccounts();
+    renderTokens();
+    renderHierarchy();
+    toast(`✅ Sinkron selesai: ${state.tokens.length} token, ${state.accounts.length} akun`, 'success');
+    updateSyncBadge('ok');
+    return true;
+  } else {
+    updateSyncBadge('warn');
+    toast('⚠ Gagal sync atau tidak ada data di GitHub', 'warn');
+    return false;
+  }
+}
+
+async function manualPullAccounts() {
+  document.getElementById('profileDropdown').classList.remove('show');
+  await fullSyncFromGithub();
+}
+
+function updateSyncBadge(status) {
+  const b = document.getElementById('syncBadge');
+  if (!b) return;
+  const map = {
+    ok:   ['ok',  '✅ SYNC'],
+    warn: ['warn','⚠ LOKAL'],
+    err:  ['err', '❌ ERROR'],
+  };
+  const [cls, txt] = map[status] || map.warn;
+  b.className = `sync-badge ${cls}`;
+  b.textContent = txt;
+}
+
+// ════════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════════
+function toggleDropdown(){ document.getElementById('profileDropdown').classList.toggle('show'); }
+document.addEventListener('click', e => {
+  const d = document.getElementById('profileDropdown');
+  const b = document.querySelector('.user-badge');
+  if (d && b && !b.contains(e.target) && !d.contains(e.target)) d.classList.remove('show');
+});
+
+function showProfileInfo(){
+  const u = state.currentUser; if(!u) return;
+  const r = ROLES[u.role];
+  document.getElementById('profileDropdown').classList.remove('show');
+  toast(`👤 ${u.username} | ${r.label} | TG ID: ${u.tgId||'Tidak ada'}`, 'info');
+}
+
+async function doLogin(){
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  if (!u||!p){ showError('Username dan password harus diisi'); return; }
+
+  // Sync dari GitHub dulu sebelum login
+  if (state.githubToken && state.githubRepo) {
+    await fullSyncFromGithub();
+  }
+  
+  let acc = state.accounts.find(a => a.username===u && a.password===p);
+  
+  if (!acc){ showError('Username atau password salah'); return; }
+
+  state.currentUser = acc;
+  hideError();
+  await enterDashboard();
+}
+
+function showError(msg){ const el=document.getElementById('loginError'); el.textContent='⚠ '+msg; el.classList.add('show'); }
+function hideError(){ document.getElementById('loginError').classList.remove('show'); }
+
+function doLogout(){
+  document.getElementById('profileDropdown').classList.remove('show');
+  stopSlideTimer();
+  state.currentUser = null;
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('dashPage').classList.remove('active');
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+async function enterDashboard(){
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('dashPage').classList.add('active');
+
+  const u = state.currentUser;
+  const r = ROLES[u.role];
+  document.getElementById('topName').textContent = u.username;
+  document.getElementById('topRole').innerHTML = `<span class="role-badge ${r.color}">${r.icon} ${r.label}</span>`;
+  document.getElementById('topAvatar').textContent = u.username[0].toUpperCase();
+
+  const lvl = r.level;
+  document.getElementById('tab-accounts').style.display = lvl>=2 ? 'flex':'none';
+  document.getElementById('tab-github').style.display   = lvl>=5 ? 'flex':'none';
+
+  const mbtn = document.getElementById('slideManageBtn');
+  if (mbtn) mbtn.style.display = hasPerm('manage_slides') ? 'block':'none';
+
+  updateStats();
+  renderHierarchy();
+  initSlides();
+  showPanel('overview');
+
+  // Auto sync lagi setelah dashboard load
+  if (state.githubToken && state.githubRepo) {
+    updateSyncBadge('warn');
+    await fullSyncFromGithub();
+  }
+}
+
+// ════════════════════════════════════════
+//  PANELS
+// ════════════════════════════════════════
+function showPanel(name){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab-item').forEach(n=>n.classList.remove('active'));
+  const panelEl=document.getElementById('panel-'+name);
+  if(panelEl) panelEl.classList.add('active');
+  const tabEl=document.getElementById('tab-'+name);
+  if(tabEl) tabEl.classList.add('active');
+  const labels={overview:'OVERVIEW',tokens:'DATABASE TOKEN BOT',accounts:'MANAJEMEN AKUN',github:'KONFIGURASI'};
+  document.getElementById('topbarSection').textContent = labels[name]||name.toUpperCase();
+  if(name==='tokens')   renderTokens();
+  if(name==='accounts') renderAccounts();
+  if(name==='github')   renderGithub();
+  if(name==='overview') { updateStats(); renderHierarchy(); }
+}
+
+function updateStats(){
+  document.getElementById('statToken').textContent = state.tokens.length;
+  document.getElementById('statAkun').textContent  = state.accounts.length;
+  const today = new Date().toDateString();
+  const todayCount = state.tokens.filter(t=>t.addedAt && new Date(t.addedAt).toDateString()===today).length;
+  document.getElementById('statToday').textContent = todayCount;
+  if(state.currentUser){
+    const r=ROLES[state.currentUser.role];
+    if(r) document.getElementById('statMyRole').innerHTML=`<span class="role-badge ${r.color}">${r.icon} ${r.label}</span>`;
+  }
+}
+
+function renderHierarchy(){
+  const c=document.getElementById('hierarchyList');
+  const roleOrder=['reseller','partner','owner','mods','developer'];
+  const permDesc={
+    reseller:'Hanya bisa tambah token bot',
+    partner:'Tambah/hapus token & tambah akun',
+    owner:'Kelola akun level dibawah',
+    mods:'Kelola hampir semua akun',
+    developer:'⚡ FULL ACCESS + GitHub Config',
+  };
+  c.innerHTML=roleOrder.map((rk,i)=>{
+    const r=ROLES[rk]; if(!r) return '';
+    const count=state.accounts.filter(a=>a.role===rk).length;
+    const isMe=state.currentUser&&state.currentUser.role===rk;
+    return `<div class="hierarchy-item${isMe?' is-me':''}">
+      <div class="hierarchy-rank">${i+1}</div>
+      <div class="hierarchy-info">
+        <div class="hierarchy-name"><span class="role-badge ${r.color}">${r.icon} ${r.label}</span>${isMe?'<span class="tag">SAYA</span>':''}</div>
+        <div class="hierarchy-perms">${permDesc[rk]}</div>
+      </div>
+      <div class="hierarchy-count" style="color:${['var(--orange)','var(--tg)','var(--gold)','var(--green)','var(--purple)'][i]}">${count}</div>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════
+//  TOKEN BOT
+// ════════════════════════════════════════
+function maskToken(token){
+  if(!token) return '—';
+  const parts=token.split(':');
+  if(parts.length===2){
+    const t=parts[1];
+    return parts[0]+':'+(t.length>8 ? t.slice(0,4)+'••••'+t.slice(-4) : '••••');
+  }
+  return token.length>10 ? token.slice(0,6)+'••••'+token.slice(-4) : '••••';
+}
+
+function copyToken(token){
+  navigator.clipboard.writeText(token).then(()=>toast('Token disalin ✓','success')).catch(()=>{
+    const ta=document.createElement('textarea');
+    ta.value=token; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('Token disalin ✓','success');
+  });
+}
+
+function renderTokens(){
+  const tbody=document.getElementById('tokenTableBody');
+  const countEl=document.getElementById('tokenCount');
+  const q=(document.getElementById('searchToken')?.value||'').toLowerCase().trim();
+  let list=state.tokens.filter(t=>!q||(t.botName||'').toLowerCase().includes(q)||(t.token||'').includes(q)||(t.tgId||'').includes(q));
+  if(countEl) countEl.textContent=list.length;
+  const canDel=hasPerm('del_token');
+
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="7"><div class="empty-state">🤖 ${q?'Tidak ada token yang cocok':'Belum ada token bot.\nKlik + TAMBAH TOKEN untuk menambahkan.'}</div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML=list.map((t,i)=>`
+    <tr>
+      <td style="color:var(--text3)">${i+1}</td>
+      <td style="color:var(--text);font-weight:600">${escHtml(t.botName||'-')}</td>
+      <td>
+        <div class="token-cell">
+          <span class="token-mask">${maskToken(t.token)}</span>
+          <button class="copy-btn" onclick="copyToken('${escHtml(t.token)}')">COPY</button>
+        </div>
+        ${t.note?`<div style="font-size:10px;color:var(--text3);margin-top:2px">${escHtml(t.note)}</div>`:''}
+      </td>
+      <td class="td-tg">${t.tgId?`<a href="https://t.me/${t.tgId}" target="_blank">@${t.tgId}</a>`:'—'}</td>
+      <td class="td-by">${escHtml(t.addedBy||'-')}</td>
+      <td class="td-date">${fmtDate(t.addedAt)}</td>
+      <td>${canDel?`<button class="btn-action btn-del" onclick="deleteToken('${t.id}')">HAPUS</button>`:'<span style="color:var(--text3)">—</span>'}</td>
+    </tr>`).join('');
+}
+
+function openAddToken(){
+  if(!hasPerm('add_token')){ toast('Tidak punya akses tambah token','error'); return; }
+  ['inputBotName','inputToken','inputTgId','inputTokenNote'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('tokenPreview').className='token-preview';
+  openModal('modalAddToken');
+  setTimeout(()=>document.getElementById('inputToken').focus(),100);
+}
+
+function previewToken(el){
+  const v=el.value.trim();
+  const prev=document.getElementById('tokenPreview');
+  if(!v){ prev.className='token-preview'; return; }
+  const valid=/^\d+:[A-Za-z0-9_\-]+$/.test(v);
+  prev.className='token-preview show';
+  prev.style.color=valid?'var(--tg)':'var(--red)';
+  prev.textContent=valid?`✓ Format valid — Bot ID: ${v.split(':')[0]}`:'⚠ Format token tidak valid (harus: ID:token)';
+}
+
+async function saveToken(){
+  const botName  = document.getElementById('inputBotName').value.trim();
+  const token    = document.getElementById('inputToken').value.trim();
+  const tgId     = document.getElementById('inputTgId').value.trim();
+  const note     = document.getElementById('inputTokenNote').value.trim();
+
+  if(!token){ toast('Token harus diisi','error'); return; }
+  if(!/^\d+:[A-Za-z0-9_\-]{30,}$/.test(token)){ toast('Format token tidak valid\nContoh: 123456789:AABBcc...','error'); return; }
+  if(state.tokens.find(t=>t.token===token)){ toast('Token ini sudah ada di database','error'); return; }
+
+  const entry={
+    id: uid(),
+    botName: botName||'Bot #'+(state.tokens.length+1),
+    token,
+    tgId,
+    note,
+    addedBy: state.currentUser.username,
+    addedAt: new Date().toISOString(),
+  };
+
+  state.tokens.push(entry);
+  saveLocalState();
+  closeModal('modalAddToken');
+  renderTokens();
+  updateStats();
+  toast(`✓ Token "${entry.botName}" berhasil ditambahkan`,'success');
+
+  toast('📤 Menyimpan ke GitHub...', 'info');
+  const ok = await syncTokensToGithub();
+  if (ok) toast('✅ Token tersimpan ke GitHub', 'success');
+  else toast('⚠ Gagal simpan ke GitHub, cek koneksi/token', 'warn');
+}
+
+async function deleteToken(id){
+  if(!hasPerm('del_token')){ toast('Akses ditolak','error'); return; }
+  const t=state.tokens.find(x=>x.id===id);
+  if(!t) return;
+  state.tokens=state.tokens.filter(x=>x.id!==id);
+  saveLocalState();
+  renderTokens();
+  updateStats();
+  toast(`Token "${t.botName}" dihapus`,'info');
+  await syncTokensToGithub();
+}
+
+// ════════════════════════════════════════
+//  ACCOUNTS
+// ════════════════════════════════════════
+function renderAccounts(){
+  const c=document.getElementById('accountContent');
+  const cu=state.currentUser;
+  const myLevel=ROLES[cu.role].level;
+
+  if(!hasPerm('add_account')&&myLevel<2){
+    c.innerHTML=`<div class="access-denied"><div class="icon">🔒</div><h2>AKSES DITOLAK</h2><p>Level akun Anda tidak cukup.</p></div>`;
+    return;
+  }
+
+  const githubOk = state.githubToken && state.githubRepo;
+  const syncInfo = githubOk
+    ? `<div class="sync-bar"><span>🔄</span><span>✅ Akun tersinkronisasi dengan GitHub — akun baru langsung tersedia di semua perangkat</span></div>`
+    : `<div class="sync-bar warn"><span>⚠</span><span>⚠ GitHub belum dikonfigurasi — akun baru hanya tersimpan lokal</span></div>`;
+
+  const visible=state.accounts.filter(a=>(ROLES[a.role]?.level||0)<myLevel||a.id===cu.id);
+  c.innerHTML=`
+    ${syncInfo}
+    <div class="table-card">
+      <div class="table-toolbar">
+        <div class="table-title">// DAFTAR AKUN (<span id="accCount">${visible.length}</span>)</div>
+        <input class="search-input" placeholder="🔍 cari akun..." id="searchAccount" oninput="filterAccounts()">
+      </div>
+      <div class="table-responsive">
+        <table>
+          <thead><tr><th>#</th><th>USERNAME</th><th>TG ID</th><th>ROLE</th><th>OLEH</th><th>TANGGAL</th><th>AKSI</th></tr></thead>
+          <tbody id="accountTableBody"></tbody>
+        </table>
+      </div>
+    </div>`;
+  renderAccountRows(visible);
+}
+
+function renderAccountRows(list){
+  const cu=state.currentUser;
+  const myLevel=ROLES[cu.role].level;
+  const tbody=document.getElementById('accountTableBody');
+  if(!tbody) return;
+  if(!list.length){
+    tbody.innerHTML=`<tr><td colspan="7"><div class="empty-state">👥 Tidak ada akun</div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML=list.map((a,i)=>{
+    const r=ROLES[a.role]; if(!r) return '';
+    const canDel=hasPerm('del_account')&&r.level<myLevel&&a.id!==cu.id;
+    const tgLink=a.tgId?`<a href="https://t.me/${a.tgId}" target="_blank" style="color:var(--tg)">${a.tgId}</a>`:'—';
+    return `<tr>
+      <td>${i+1}</td>
+      <td>${escHtml(a.username)} ${a.id===cu.id?'<span class="tag">SAYA</span>':''}</td>
+      <td class="td-tg">${tgLink}</td>
+      <td><span class="role-badge ${r.color}">${r.icon} ${r.label}</span></td>
+      <td>${escHtml(a.createdBy||'-')}</td>
+      <td class="td-date">${fmtDate(a.createdAt)}</td>
+      <td>${canDel?`<button class="btn-action btn-del" onclick="deleteAccount('${a.id}')">HAPUS</button>`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function filterAccounts(){
+  const q=(document.getElementById('searchAccount')?.value||'').toLowerCase();
+  const cu=state.currentUser;
+  const myLevel=ROLES[cu.role].level;
+  let list=state.accounts.filter(a=>(ROLES[a.role]?.level||0)<myLevel||a.id===cu.id);
+  if(q) list=list.filter(a=>a.username.toLowerCase().includes(q));
+  renderAccountRows(list);
+}
+
+function openAddAccount(){
+  if(!hasPerm('add_account')){ toast('Akses ditolak','error'); return; }
+  ['newAccUser','newAccPass','newAccTgId'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  const myLevel=ROLES[state.currentUser.role].level;
+  const assignable=Object.keys(ROLES).filter(k=>ROLES[k].level<myLevel);
+  const sel=document.getElementById('newAccRole');
+  sel.innerHTML=assignable.map(k=>`<option value="${k}">${ROLES[k].icon} ${ROLES[k].label}</option>`).join('');
+  openModal('modalAddAccount');
+  setTimeout(()=>document.getElementById('newAccUser').focus(),100);
+}
+
+async function saveAccount(){
+  const u=document.getElementById('newAccUser').value.trim();
+  const p=document.getElementById('newAccPass').value;
+  const tgId=document.getElementById('newAccTgId').value.trim();
+  const r=document.getElementById('newAccRole').value;
+
+  if(!u){ toast('Username harus diisi','error'); return; }
+  if(!p){ toast('Password harus diisi','error'); return; }
+  if(!r){ toast('Pilih role terlebih dahulu','error'); return; }
+  if(state.accounts.find(a=>a.username===u)){ toast(`Username "${u}" sudah dipakai`,'error'); return; }
+
+  const newAcc={
+    id: uid(),
+    username: u,
+    password: p,
+    tgId,
+    role: r,
+    createdBy: state.currentUser.username,
+    createdAt: new Date().toISOString(),
+  };
+
+  state.accounts.push(newAcc);
+  saveLocalState();
+  closeModal('modalAddAccount');
+  renderAccounts();
+  updateStats();
+  toast(`✓ Akun "${u}" berhasil dibuat`,'success');
+
+  toast('📤 Menyimpan akun ke GitHub...', 'info');
+  const ok = await syncAccountsToGithub();
+  if(ok) {
+    toast(`✅ Akun "${u}" tersimpan di GitHub & bisa login dari semua perangkat`, 'success');
+    await pullAccountsFromGithub();
+    renderAccounts();
+    renderHierarchy();
+  } else {
+    toast('⚠ Gagal sync ke GitHub, cek koneksi/token', 'warn');
+  }
+}
+
+async function deleteAccount(id){
+  const acc=state.accounts.find(a=>a.id===id);
+  if(!acc) return;
+  if(!hasPerm('del_account')){ toast('Akses ditolak','error'); return; }
+  state.accounts=state.accounts.filter(a=>a.id!==id);
+  saveLocalState();
+  renderAccounts();
+  updateStats();
+  toast(`Akun "${acc.username}" dihapus`,'info');
+  await syncAccountsToGithub();
+}
+
+// ════════════════════════════════════════
+//  GITHUB CONFIG PAGE
+// ════════════════════════════════════════
+function renderGithub(){
+  const c=document.getElementById('githubContent');
+  if(!hasPerm('config')){
+    c.innerHTML=`<div class="access-denied"><div class="icon">🔒</div><h2>AKSES DITOLAK</h2><p>Hanya Developer yang bisa mengubah konfigurasi GitHub.</p></div>`;
+    return;
+  }
+  c.innerHTML=`
+    <div class="config-card">
+      <div class="config-title">🔐 GITHUB API CONFIGURATION</div>
+      <div class="field"><label>GITHUB TOKEN</label><input type="password" id="cfgToken" value="${state.githubToken||''}" placeholder="ghp_xxxxxxxxxxxx"></div>
+      <div class="field"><label>REPOSITORY (username/repo)</label><input type="text" id="cfgRepo" value="${state.githubRepo||''}" placeholder="contoh: user/botdatabase"></div>
+      <div class="field"><label>FILE TOKEN BOT</label><input type="text" id="cfgFile" value="${state.githubFile||'tokens.json'}" placeholder="tokens.json"></div>
+      <div class="field"><label>FILE AKUN</label><input type="text" id="cfgAccFile" value="${state.githubAccountsFile||'accounts.json'}" placeholder="accounts.json"></div>
+      <button class="btn-action btn-edit" style="padding:10px 20px" onclick="saveGithubConfig()">💾 SIMPAN CONFIG</button>
+      <div class="config-note"><strong>📌 Catatan:</strong> Token butuh akses <strong>repo</strong>. Buat di GitHub → Settings → Developer Settings → Personal Access Tokens → Classic.</div>
+    </div>
+    <div class="config-card">
+      <div class="config-title">📡 SYNC DATABASE</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <button class="btn-action btn-edit" onclick="syncTokensToGithub(true)">⬆ PUSH TOKEN</button>
+        <button class="btn-action btn-gold" onclick="syncAccountsToGithub(true)">⬆ PUSH AKUN</button>
+        <button class="btn-action btn-add" onclick="fullSyncFromGithub()">⬇ PULL SEMUA</button>
+      </div>
+    </div>
+    <div class="config-card">
+      <div class="config-title">📄 RAW — TOKEN BOT</div>
+      <div class="raw-data">${JSON.stringify(state.tokens,null,2)}</div>
+    </div>
+    <div class="config-card">
+      <div class="config-title">👥 RAW — AKUN</div>
+      <div class="raw-data">${JSON.stringify(state.accounts.map(a=>({id:a.id,username:a.username,role:a.role,tgId:a.tgId,createdBy:a.createdBy,createdAt:a.createdAt})),null,2)}</div>
+    </div>`;
+}
+
+function saveGithubConfig(){
+  state.githubToken       = document.getElementById('cfgToken').value.trim();
+  state.githubRepo        = document.getElementById('cfgRepo').value.trim();
+  state.githubFile        = document.getElementById('cfgFile').value.trim()||'tokens.json';
+  state.githubAccountsFile= document.getElementById('cfgAccFile').value.trim()||'accounts.json';
+  saveLocalState();
+  toast('✓ Konfigurasi GitHub disimpan','success');
+}
+
+// ════════════════════════════════════════
+//  SLIDESHOW
+// ════════════════════════════════════════
+function initSlides(){
+  if(!state.slides||!state.slides.length) state.slides=DEFAULT_SLIDES;
+  renderSlides();
+  stopSlideTimer();
+  startSlideTimer();
+}
+
+function renderSlides(){
+  const container=document.getElementById('slideContainer');
+  const dotsEl=document.getElementById('slideDots');
+  if(!container||!state.slides.length) return;
+  container.innerHTML=state.slides.map((s,i)=>buildSlideHTML(s,i)).join('');
+  dotsEl.innerHTML=state.slides.map((_,i)=>`<button class="slide-dot${i===0?' active':''}" onclick="goSlide(${i})"></button>`).join('');
+  goSlide(0);
+}
+
+function buildSlideHTML(s,i){
+  let media='';
+  if(s.type==='image'||s.type==='gif')
+    media=`<img class="slide-media" src="${escHtml(s.url)}" alt="" onerror="this.style.display='none'" loading="lazy">`;
+  else if(s.type==='video')
+    media=`<video class="slide-media" src="${escHtml(s.url)}" autoplay muted loop playsinline></video>`;
+  else
+    media=`<div style="position:absolute;inset:0;background:${escHtml(s.bg||'#0a1628')}"></div>`;
+
+  const cnt=(s.badge||s.title)?`
+    <div class="slide-content">
+      ${s.badge?`<div class="slide-badge ${escHtml(s.badgeColor||'')}">${escHtml(s.badge)}</div>`:''}
+      ${s.title?`<div class="slide-title">${escHtml(s.title)}</div>`:''}
+      ${s.desc?`<div class="slide-desc">${escHtml(s.desc)}</div>`:''}
+    </div>`:'';
+
+  return `<div class="slide" id="slide-${i}">${media}<div class="slide-overlay"></div>${cnt}</div>`;
+}
+
+function goSlide(idx){
+  const slides=document.querySelectorAll('.slide');
+  const dots=document.querySelectorAll('.slide-dot');
+  if(!slides.length) return;
+  slides.forEach((s,i)=>{ s.classList.remove('active','prev'); if(i===currentSlide&&i!==idx) s.classList.add('prev'); });
+  currentSlide=(idx+slides.length)%slides.length;
+  slides[currentSlide]?.classList.add('active');
+  dots.forEach((d,i)=>d.classList.toggle('active',i===currentSlide));
+}
+function prevSlide(){ goSlide(currentSlide-1); resetSlideTimer(); }
+function nextSlide(){ goSlide(currentSlide+1); resetSlideTimer(); }
+function startSlideTimer(){ if(state.slides.length<2) return; slideTimer=setInterval(()=>nextSlide(),5000); }
+function stopSlideTimer(){ clearInterval(slideTimer); }
+function resetSlideTimer(){ stopSlideTimer(); startSlideTimer(); }
+
+function openManageSlides(){
+  if(!hasPerm('manage_slides')){ toast('Hanya Developer yang bisa kelola slide','error'); return; }
+  renderSlideListUI();
+  openModal('modalManageSlides');
+}
+
+function renderSlideListUI(){
+  const el=document.getElementById('slideListUI'); if(!el) return;
+  if(!state.slides.length){ el.innerHTML=`<div class="empty-state">Belum ada slide</div>`; return; }
+  el.innerHTML=state.slides.map((s,i)=>{
+    const thumb=(s.type==='image'||s.type==='gif')
+      ?`<img src="${escHtml(s.url)}" onerror="this.style.display='none'" style="width:100%;height:100%;object-fit:cover">`
+      :s.type==='video'?`🎬`:`<div style="width:100%;height:100%;background:${escHtml(s.bg||'#0a1628')}"></div>`;
+    return `<div class="slide-item">
+      <div class="slide-item-thumb">${thumb}</div>
+      <div class="slide-item-info">
+        <div class="slide-item-title">${escHtml(s.title||'(Tanpa judul)')}</div>
+        <div class="slide-item-type">${(s.type||'COLOR').toUpperCase()} · ${s.badge||'—'}</div>
+      </div>
+      <button class="slide-item-del" onclick="deleteSlide('${s.id}')">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function setSlideType(type,btn){
+  activeSlideType2=type;
+  document.querySelectorAll('.type-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  const uw=document.getElementById('urlFieldWrap');
+  const cw=document.getElementById('colorFieldWrap');
+  const ul=document.getElementById('urlFieldLabel');
+  if(type==='color'){ uw.style.display='none'; cw.style.display='block'; }
+  else { uw.style.display='block'; cw.style.display='none'; ul.textContent=type==='video'?'URL VIDEO (MP4)':'URL GAMBAR / GIF'; }
+}
+
+function addSlide(){
+  const title=document.getElementById('newSlideTitle').value.trim();
+  const desc =document.getElementById('newSlideDesc').value.trim();
+  const badge=document.getElementById('newSlideBadge').value.trim();
+  const badgeColor=document.getElementById('newSlideBadgeColor').value;
+  const url  =document.getElementById('newSlideUrl').value.trim();
+  const color=document.getElementById('newSlideColor').value.trim();
+  if(!title){ toast('Judul slide harus diisi','error'); return; }
+  if(activeSlideType2!=='color'&&!url){ toast('URL media harus diisi','error'); return; }
+  if(activeSlideType2==='color'&&!color){ toast('Warna/gradient harus diisi','error'); return; }
+  state.slides.push({ id:uid(), type:activeSlideType2, url, bg:color, badge, badgeColor, title, desc });
+  saveLocalState();
+  renderSlides();
+  renderSlideListUI();
+  resetSlideTimer();
+  ['newSlideTitle','newSlideDesc','newSlideBadge','newSlideUrl','newSlideColor'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  toast('✓ Slide ditambahkan','success');
+}
+
+function deleteSlide(id){
+  state.slides=state.slides.filter(s=>s.id!==id);
+  if(!state.slides.length) state.slides=DEFAULT_SLIDES;
+  saveLocalState();
+  currentSlide=0;
+  renderSlides();
+  renderSlideListUI();
+  resetSlideTimer();
+  toast('Slide dihapus','info');
+}
+
+// ════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════
+function hasPerm(perm){
+  if(!state.currentUser) return false;
+  const role=ROLES[state.currentUser.role];
+  return role&&role.perms.includes(perm);
+}
+
+function openModal(id){ document.getElementById(id)?.classList.add('show'); }
+function closeModal(id){ document.getElementById(id)?.classList.remove('show'); }
+
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',e=>{ if(e.target===m) closeModal(m.id); });
+});
+
+function toast(msg,type='info'){
+  const c=document.getElementById('toastContainer');
+  const icons={success:'✓',error:'✗',info:'◈',warn:'⚠'};
+  const t=document.createElement('div');
+  t.className=`toast ${type}`;
+  t.innerHTML=`<span>${icons[type]||'◈'}</span><span>${escHtml(msg)}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transform='translateX(50px)'; t.style.transition='all .3s'; setTimeout(()=>t.remove(),300); },3500);
+}
+
+function fmtDate(iso){
+  if(!iso) return '—';
+  try{ const d=new Date(iso); return d.toLocaleDateString('id-ID')+' '+d.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}); }
+  catch(e){ return iso; }
+}
+
+function escHtml(str){
+  if(!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ════════════════════════════════════════
+//  GLOBAL EXPOSE
+// ════════════════════════════════════════
+window.doLogin=doLogin; window.doLogout=doLogout; window.toggleDropdown=toggleDropdown;
+window.showProfileInfo=showProfileInfo; window.showPanel=showPanel; window.manualPullAccounts=manualPullAccounts;
+window.openAddToken=openAddToken; window.saveToken=saveToken; window.deleteToken=deleteToken;
+window.renderTokens=renderTokens; window.previewToken=previewToken; window.copyToken=copyToken;
+window.openAddAccount=openAddAccount; window.saveAccount=saveAccount; window.deleteAccount=deleteAccount; window.filterAccounts=filterAccounts;
+window.saveGithubConfig=saveGithubConfig; window.syncTokensToGithub=syncTokensToGithub; window.syncAccountsToGithub=syncAccountsToGithub; window.fullSyncFromGithub=fullSyncFromGithub;
+window.closeModal=closeModal;
+window.prevSlide=prevSlide; window.nextSlide=nextSlide; window.goSlide=goSlide;
+window.openManageSlides=openManageSlides; window.addSlide=addSlide; window.deleteSlide=deleteSlide; window.setSlideType=setSlideType;
+
+// ════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════
+loadLocalState();
+
+console.log("✅ GitHub terkonfigurasi:", GITHUB_CONFIG.repo);
+
+document.getElementById('loginUser').value='';
+document.getElementById('loginPass').value='';
+document.getElementById('loginPass').addEventListener('keypress',e=>{ if(e.key==='Enter') doLogin(); });
+document.getElementById('loginUser').addEventListener('keypress',e=>{ if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>
